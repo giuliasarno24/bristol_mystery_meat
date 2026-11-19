@@ -9,6 +9,10 @@
 #SBATCH --account=BISC040764
 
 
+#Run code in HPC (transfer sequences_by_outlet.zip and current shell file to a directory in HPC system)
+#To allow clustal omega use
+
+
 ###--------Define directories--------
 
 input_dir="sequences_by_outlet"
