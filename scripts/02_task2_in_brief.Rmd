@@ -284,7 +284,41 @@ table(Outlet = pcoa_df$Outlet, Group = pcoa_df$Clusters)
 
 # Task 3: Selection of representative sequences
 
-<!-- to be added -->
+```{r representatives}
+###--------Select the most central sequence in each group--------
+#adapted: no code given to choose distances
+
+#JC69 distances as a full matrix so rows/columns can be selected by name
+jc_matrix <- as.matrix(jc_dist)
+
+representatives <- character(optimal_k)
+
+for (g in 1:optimal_k) {
+  #names of the sequences in this group
+  members <- rownames(pcoa_df)[pcoa_df$Clusters == g]
+
+  #average JC69 distance from each member to the rest of its group
+  mean_dist <- rowMeans(jc_matrix[members, members])
+
+  #most central sequence = smallest average distance
+  representatives[g] <- names(which.min(mean_dist))
+}
+
+representatives
+```
+
+<!-- still need to explain why better-->
+
+The representative sequences for each group:
+[1] "outlet_02_seq053" "outlet_08_seq092" "outlet_05_seq033"
+[4] "outlet_02_seq077" "outlet_05_seq074"
+
+Now need to put them in results/fasta_files/representatives directory (bash)
+
+
+
+
+
 
 # References
 
