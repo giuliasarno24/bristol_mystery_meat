@@ -1,0 +1,291 @@
+---
+title: "Tasks 2 and 3 - Mystery Meat Report"
+date: "2026-11-09"
+output:
+  word_document:
+    toc: true
+    toc_depth: '3'
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    number_sections: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,       #displays the R code in the knitted document
+  message = FALSE,   #hides package startup messages
+  warning = FALSE    #hides warnings in the rendered output
+)
+```
+
+
+# Aim and scope
+
+This document implements **Task 2 (identification of sequence groups)** and **Task 3 (selection of representative DNA sequences)** of the simulated *Bristol Bacteria Meat Mystery* assessment. The input comprises 100 quality-trimmed, unannotated DNA sequences from bacterial isolates collected at eight fictional food outlets. **Task 1**, documented separately in `scripts/01_prep_data.sh`, prepares the input FASTA files and adds the outlet name to each sequence header. The sequences were then aligned with Clustal Omega on the Blue Pebble HPC (see the README for the transfer and job submission steps). The present analysis is exploratory: neither cluster membership nor food-outlet occurrence alone establishes bacterial taxonomy, pathogenicity or a source of food poisoning (University of Bristol, 2026).
+
+Unless stated otherwise, code follows the R Phylogenetics worksheet (Keating, 2026), and other course content from Introduction to Bioinformatics, Bristol (2026). Departures from the worksheet are marked `adapted` in the code comments.
+
+
+```{r load-libraries}
+###--------Load relevant libraries--------
+library(treesurgeon) #loads ape, phangorn and phytools; ape provides read.dna() and dist.dna()
+library(ggplot2)     #plotting PCoA results
+library(cluster)     #silhouette widths for candidate cluster solutions
+```
+
+
+#Task 2: Identification of sequence groups
+
+## Reading and inspecting the alignment
+
+Pairwise distances can only be calculated from aligned sequences, in which homologous nucleotide positions occupy the same columns (Keating, 2026). The Clustal Omega alignment of all 100 sequences is therefore read into R and inspected before any distances are calculated. --- include something about 5-mers? could say like oh also tried 5-mers but clusters was 2, which is clearly not true from pcoa, blah blah.
+
+```{r read-alignment}
+#Read the ClustalO alignment into R as DNA data
+alignment <- read.dna( #ape reads alignment FASTA file
+  "../results/fasta_files/all_sequences_aligned.fasta",
+  format = "fasta"
+)
+
+#Inspect the alignment: expecting 100 sequences of all the same length
+alignment
+
+#Visualise the alignment
+image(
+    alignment,
+    show.labels = FALSE, #too many labels overlapping - unreadable
+    show.nucs = FALSE,
+    cex = 0.4,
+    col = c(hcl.colors(n = 4, palette = "zissou"), "grey", "white")
+)
+```
+- The alignment contains 100 sequences across 3,897 aligned positions. 
+- conserved columns are consistent with homology of the sequenced region, which the brief describes as a single protein-coding region.
+- The alignment does not prove homology on its own, because Clustal Omega will align any set of input sequences.
+- Shared blocks of gaps in subsets of sequences suggest the presence of distinct sequence groups.
+- Base composition: A 0.239, C 0.277, G 0.282, T 0.203.
+
+
+## Pairwise distances
+
+Raw p-distances give the proportion of aligned positions that differ between each pair of sequences (Keating, 2026). As sequences diverge, raw distances increasingly underestimate the true number of substitutions, because a site may change more than once (multiple hits). Distances were therefore corrected using the Jukes–Cantor (JC69) model (Keating, 2026), and the JC69 distances were used for all subsequent analyses.
+
+```{r distances}
+###--------Raw p-distances--------
+raw_distances <- dist.dna( #dist.dna comes from ape package
+  alignment,
+  model = "raw"
+)
+
+#Inspect the first few pairs
+as.matrix(raw_distances)[1:3, 1:3] #converts raw distances to matrix and shows rows1-3 and cols1-3
+
+#Adapted: Range of raw distances across all pairs including maximum divergence
+summary(as.vector(raw_distances))
+#flattens all pairwise differences into one list and summary stats shown (inc. max divergence)
+
+#Adapted: percent identity = proportion of identical aligned positions = (1 - p) x 100
+percent_identity <- (1 - as.matrix(raw_distances)) * 100
+range(percent_identity[upper.tri(percent_identity)]) #each pair once, excluding self-comparisons
+
+
+###--------JC69 distances--------
+jc_dist <- dist.dna(
+  alignment,
+  model = "JC69"
+)
+#corrects raw distances for unobserved multiple substitutions at the same site
+```
+
+- Raw p-distance ranges from 0.039 to 0.467 (median 0.323). That’s 53.3–96.1% identity.
+- The maximum (0.467) is well below 0.75, so the JC69 correction stays reliable.
+- The first three sequences show the pattern: seq013 and seq016 differ by about 7% (same group), while seq022 differs from both by about 32% (a different group).
+
+
+##Principle coordinate analysis (PCoA)
+
+PCoA represents the pairwise JC69 distances as points in a small number of dimensions while preserving the original distances as closely as possible (Keating, 2026). Each axis is reported with the percentage of the total positive eigenvalue sum it represents.
+
+```{r pcoa}
+###--------erform PCoA--------
+pcoa_result <- cmdscale( 
+  jc_dist, 
+  k = 10, #keeps first 10 axes (all 10 used for clustering)
+  eig = TRUE #eigenvalues also returned for axis percentages
+)
+
+#Extract PCoA coordinates and name the axes
+pcoa_df <- as.data.frame(pcoa_result$points)
+colnames(pcoa_df) <- paste0("PCoA", seq_len(ncol(pcoa_df)))
+
+# Calculate percentages from positive eigenvalues
+eig <- pcoa_result$eig
+variance <- 100 * eig / sum(eig[eig > 0])
+#each axis gets labelled with these values
+
+# Add outlet information from the sequence names
+# e.g. "outlet_01_seq013" -> "outlet_01"
+pcoa_df$Outlet <- factor(sub("_seq.*$", "", rownames(pcoa_df)))
+
+#Check that exactly 8 outlets were recovered
+levels(pcoa_df$Outlet)
+```
+
+
+```{r pcoa-outlet-1-2}
+#Figure 1: PCoA coloured by food outlet
+pcoa1 <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Outlet)) +
+  geom_point(size = 3, alpha = 0.8) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "PCoA of JC69 distances coloured by food outlet",
+    colour = "Outlet"
+  ) +
+  theme_classic()
+
+pcoa1
+```
+
+```{r pcoa-outlet-3-4}
+#Figure 2: axes 3 and 4 to check for structure not visible on the first 2 axes
+pcoa2 <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Outlet)) +
+  geom_point(size = 3, alpha = 0.9) +
+  labs(
+    x = paste0("PCoA3 (", round(variance[3], 1), "%)"),
+    y = paste0("PCoA4 (", round(variance[4], 1), "%)"),
+    title = "PCoA axes 3 and 4 coloured by food outlet",
+    colour = "Outlet"
+  ) +
+  theme_classic()
+
+pcoa2
+```
+- Axis 1 = 68.6% and axis 2 = 12.4%, so 81% of the structure is shown in the main plot. 
+- The first four axes = 94.8%, so the plots represent the data well.
+On axes 1–2 there are 3 clouds: group 4 on its own, group 2 on its own, and groups 1, 3 and 5 overlapping.
+- On axes 3–4, groups 1, 3 and 5 separate clearly. This explains why k = 3 also scored fairly well: 3 groups are close relatives of each other.
+
+
+## K-means clustering and silhouette analysis
+
+K-means requires the number of clusters (*k*) to be specified in advance. Silhouette analysis was used to compare solutions from *k* = 2 to 10. Clustering was performed on all 10 PCoA axes, following the worksheet code, so that distance structure beyond the first two axes is retained.
+
+```{r silhouette}
+###--------Silhouette analysis--------
+# Extract all 10 PCoA axes for clustering
+pcoa_coords <- pcoa_df[, paste0("PCoA", 1:10)]
+
+# Calculate Euclidean distances in the PCoA space
+pcoa_dist <- dist(pcoa_coords)
+
+# Test different numbers of clusters
+set.seed(123)   # adapted: set before the loop so results are reproducible
+
+k_values <- 2:10
+mean_silhouette <- numeric(length(k_values))
+
+for (i in seq_along(k_values)) {
+  km_test <- kmeans(
+    pcoa_coords,
+    centers = k_values[i],
+    nstart = 25
+  )
+  sil <- silhouette(km_test$cluster, pcoa_dist)
+  mean_silhouette[i] <- mean(sil[, "sil_width"])
+}
+
+# Plot the results
+plot(
+  k_values,
+  mean_silhouette,
+  type = "b",
+  pch = 19,
+  xlab = "Number of clusters (k)",
+  ylab = "Mean silhouette width",
+  main = "Choosing the Number of Clusters"
+)
+```
+```{r silhouette-table}
+# Adapted: Show the silhouette value for every k, not just the best
+data.frame(k = k_values, mean_silhouette = round(mean_silhouette, 3))
+
+# Select the number of clusters with the highest mean silhouette width
+optimal_k <- k_values[which.max(mean_silhouette)]
+optimal_k
+```
+
+- k = 5 is the clear peak (0.806). The next best are k = 3 (0.725) and k = 9 (0.699). The score drops to 0.452 at k = 10.
+- No sequence has a negative silhouette width, so all are well assigned.
+- Group sizes are fairly even: 17, 22, 22, 17, 22.
+
+
+##Final clustering and assessment
+
+```{r kmeans-final}
+###--------Rerun k-means with the selected k--------
+set.seed(123)
+km_optimal <- kmeans(pcoa_coords, centers = optimal_k, nstart = 25)
+
+#Store cluster assignments:
+pcoa_df$Clusters <- factor(km_optimal$cluster)
+
+#Number of sequences in each group:
+table(pcoa_df$Clusters)
+```
+```{r pcoa-group-1-2-coloured-by-group}
+#Figure 1: coloured by inferred sequence group:
+ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
+  geom_point(size = 3, alpha = 0.9) +
+  labs(
+    x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
+    y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
+    title = "PCoA of JC69 distances coloured by k-means group",
+    colour = "Group"
+  ) +
+  theme_classic()
+```
+
+```{r pcoa-group-3-4-coloured-by-group}
+#Figure 2: coloured by inferred sequence group
+ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Clusters)) +
+  geom_point(size = 3, alpha = 0.9) +
+  labs(
+    x = paste0("PCoA3 (", round(variance[3], 1), "%)"),
+    y = paste0("PCoA4 (", round(variance[4], 1), "%)"),
+    title = "PCoA axes 3 and 4 coloured by k-means group",
+    colour = "Group"
+  ) +
+  theme_classic()
+```
+
+```{r silhouette-widths}
+#Adapted: per-sequence silhouette widths (not just the mean)
+sil_optimal <- silhouette(km_optimal$cluster, pcoa_dist)
+plot(sil_optimal, border = NA, main = paste0("Silhouette widths, k = ", optimal_k))
+```
+
+- each group forms a separate cloud on both sets of PCoA axes
+
+
+## Comparison of sequence groups with food outlets
+
+```{r groups-vs-outlets}
+#Adapted: counts of sequences per outlet in each group
+table(Outlet = pcoa_df$Outlet, Group = pcoa_df$Clusters)
+```
+- Group 4 occurs only at outlets 01 (9 sequences) and 02 (8 sequences). All 17 of its sequences come from those two outlets, and it makes up more than half of each outlet’s sequences. Candidate worth following up?
+- Every other group is spread widely: group 2 and group 5 at all 8 outlets, group 3 at 7, and group 1 at 6.
+
+
+# Task 3: Selection of representative sequences
+
+<!-- to be added -->
+
+# References
+
+<!-- to be added -->
