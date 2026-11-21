@@ -6,6 +6,8 @@
 mkdir -p results/fasta_files/representatives
 
 #Select all 5 cluster representatives:
+group=1
+
 for i in outlet_02_seq053 outlet_08_seq092 outlet_05_seq033 outlet_02_seq077 outlet_05_seq074; do
 	sed "s/^>/>group${group}_/" "sequences/$i.fasta" > "results/fasta_files/representatives/group${group}_$i.fasta" #adds group number to name
 	group=$((group+1)) #moves onto next group number
