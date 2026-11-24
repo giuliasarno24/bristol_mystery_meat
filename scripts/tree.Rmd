@@ -1,0 +1,186 @@
+---
+title: "Task 7 - Phylogenetic analysis - Mystery Meat Report"
+date: "2026-11-24"
+output:
+  word_document:
+    toc: true
+    toc_depth: '3'
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    number_sections: false
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,       #displays the R code in the knitted document
+  message = FALSE,   #hides package startup messages
+  warning = FALSE    #hides warnings in the rendered output
+)
+```
+
+# Aim
+
+<!-- estimate a rooted tree of the 5 representative proteins, 20 BLASTP references
+and the outgroup, to check the taxonomic identity of each sequence group. -->
+
+Code follows the R Phylogenetics worksheet (Keating, 2026), Exercise 3. Changes needed because the data are protein rather than DNA are marked `adapted`.
+
+
+```{r load-libraries}
+###--------Load relevant libraries--------
+library(treesurgeon) #loads ape, phangorn and phytools
+```
+
+
+# Reading the protein alignment
+
+the alignment of all 26 rpoB proteins (Clustal Omega).
+
+```{r read-alignment}
+#adapted: protein alignment is read directly from FASTA as amino acids
+pdat <- read.phyDat(
+  "../results/phylogeny_fr/alignment_clean.aln",
+  format = "fasta",
+  type = "AA"
+)
+
+#Inspect: expect 26 sequences
+pdat
+```
+
+
+
+# Neighbour-joining tree
+
+ NJ used as the starting tree for maximum likelihood:
+
+```{r nj-tree}
+#adapted: dist.ml() calculates protein distances
+prot_dist <- dist.ml(pdat, model = "LG")
+
+#Estimate a neighbour-joining tree
+nj_tree <- nj(prot_dist)
+```
+
+
+
+# Rooting with the outgroup:
+
+```{r outgroup}
+#Check the exact tip names before choosing the outgroup
+nj_tree$tip.label
+
+#Outgroup: must match a tip name exactly (change if a different outgroup is used)
+OG <- which(nj_tree$tip.label == "Oscillatoriaceae_cyanobacterium")
+OG   #should print a single number; integer(0) means the name did not match
+
+#Root the NJ tree using the outgroup
+rooted_NJtree <- root_node(nj_tree, OG)
+```
+
+
+```{r nj-plot, fig.height=8, fig.cap="Neighbour-joining tree of rpoB proteins, rooted with the outgroup."}
+#Plot the rooted NJ tree
+plot(rooted_NJtree, cex = 0.6, no.margin = TRUE)
+```
+
+
+
+# Maximum-likelihood tree and model choice
+
+ML uses the whole alignment and a model of evolution rather than just distances
+2 protein models compared using AIC
+
+```{r ml-trees}
+#adapted: "WAG" and "LG" are protein substitution models
+#DNA models "JC" and "HKY"; they are compared with AIC in the same way
+
+#Likelihood of the NJ tree under each model
+fit_wag <- pml(nj_tree, data = pdat, model = "WAG")
+fit_lg  <- pml(nj_tree, data = pdat, model = "LG")
+
+#Optimise each tree using maximum likelihood (nearest-neighbour interchange)
+fitWAG <- optim.pml(fit_wag, rearrangement = "NNI")
+fitLG  <- optim.pml(fit_lg,  rearrangement = "NNI")
+
+#Compute difference in AIC between models (positive = LG preferred, lower AIC is better)
+AIC(fitWAG) - AIC(fitLG)
+
+#adapted: keep the model with the lower AIC for the rest of the analysis
+if (AIC(fitLG) < AIC(fitWAG)) {
+  best_fit <- fitLG
+} else {
+  best_fit <- fitWAG
+}
+```
+
+The model with the lower AIC was used for the final tree.
+
+
+# Comparing the NJ and ML trees
+
+```{r cophylo, fig.height=8, fig.cap="Comparison of the neighbour-joining (left) and maximum-likelihood (right) trees."}
+#adapted: the outgroup is found again in the ML tree, because its tip order differs from the NJ tree
+OG <- which(best_fit$tree$tip.label == "Oscillatoriaceae_cyanobacterium")
+
+#Root the ML tree using the outgroup
+rooted_MLtree <- root_node(best_fit$tree, OG)
+
+t1 <- rooted_NJtree
+t2 <- rooted_MLtree
+t1$edge.length <- NULL
+t2$edge.length <- NULL
+obj <- cophylo(t1, t2)
+
+plot(obj, link.type = "curved", link.lwd = 3, link.lty = "solid",
+     link.col = make.transparent("blue", 0.25), fsize = 0.3, use.edge.lengths = F)
+```
+
+<!-- do NJ and ML agree on where each group goes? -->
+
+
+# Bootstrap support
+
+bootstrap shows how consistently the alignment supports each grouping.
+100 replicates were used to keep computation manageable
+Use 1,000 on HPC?
+
+```{r bootstrap, cache=TRUE}
+#Get bootstrap replicates
+bs <- bootstrap.pml(best_fit, bs = 100, multicore = T, optNni = TRUE,
+                    control = pml.control(trace = 0))
+
+#Get bootstrap support
+rooted_MLtree <- clade_support(trees = bs, con = rooted_MLtree, digits = 2)
+```
+
+takes around a minute to run.
+
+```{r final-tree, fig.height=8, fig.cap="Maximum-likelihood tree of rpoB proteins, rooted with the outgroup. Node labels are bootstrap support values (100 replicates)."}
+#adapted: replace underscores with spaces so tip labels are easier to read
+rooted_MLtree$tip.label <- gsub("_", " ", rooted_MLtree$tip.label)
+
+#Plot tree and support value
+plot(rooted_MLtree, cex = 0.6, no.margin = TRUE, use.edge.length = F)
+nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.6, frame = "none")
+```
+
+```{r final-phylogram, fig.height=8, fig.cap="The same maximum-likelihood tree drawn with branch lengths."}
+#Phylogram with branch lengthsand support values
+plot(rooted_MLtree, cex = 0.6, no.margin = TRUE)
+nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.6, frame = "none")
+```
+
+where each group falls
+with bootstrap support
+what that says about its taxon
+
+
+
+# References
+
+Keating, J.N. (2026) *Exploring Sequence Evolution and Phylogenetic Trees in R* [practical worksheet]. Introduction to Bioinformatics, University of Bristol.
