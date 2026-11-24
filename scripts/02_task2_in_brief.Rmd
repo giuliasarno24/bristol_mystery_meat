@@ -271,6 +271,21 @@ plot(sil_optimal, border = NA, main = paste0("Silhouette widths, k = ", optimal_
 
 - each group forms a separate cloud on both sets of PCoA axes
 
+```{r}
+#adapted:
+# each coloured section shows the proportion of that outlet's sequences in each group
+ggplot(pcoa_df, aes(x = Outlet, fill = Clusters)) +
+  geom_bar(position = "fill") +
+  labs(
+    x = "Food outlet",
+    y = "Proportion of sequences",
+    title = "Sequence groups found at each food outlet",
+    fill = "Group"
+  ) +
+  theme_classic()
+```
+Sequence group 4 is present in outlets 1 and 2 only (large proportion) and all the others everywhere
+
 
 ## Comparison of sequence groups with food outlets
 
