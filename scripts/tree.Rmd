@@ -195,7 +195,7 @@ nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.7, frame = 
 where each group falls, with bootstrap support, and what that says about its taxon
 
 ```{r final-tree}
-#Write the final tree to a Newick file (write.tree: Week 5 lecture, "Reading / Writing Trees")
+#Write the final tree to a Newick file
 write.tree(rooted_MLtree, file = "../results/phylogeny_fr/ml_tree_rooted_bootstrap.nwk")
 ```
 
