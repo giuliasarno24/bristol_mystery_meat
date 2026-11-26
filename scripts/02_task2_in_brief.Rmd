@@ -14,6 +14,7 @@ output:
     number_sections: false
 ---
 
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
   echo = TRUE,       #displays the R code in the knitted document
@@ -35,7 +36,9 @@ Unless stated otherwise, code follows the R Phylogenetics worksheet (Keating, 20
 library(treesurgeon) #loads ape, phangorn and phytools; ape provides read.dna() and dist.dna()
 library(ggplot2)     #plotting PCoA results
 library(cluster)     #silhouette widths for candidate cluster solutions
+dir.create("../results/figures", showWarnings = FALSE)
 ```
+Creating directory code taken from R Core Team 2025 page.
 
 
 #Task 2: Identification of sequence groups
@@ -137,7 +140,7 @@ levels(pcoa_df$Outlet)
 
 
 ```{r pcoa-outlet-1-2}
-#Figure 1: PCoA coloured by food outlet
+#Figure 1A: PCoA coloured by food outlet
 pcoa1 <- ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Outlet)) +
   geom_point(size = 3, alpha = 0.8) +
   labs(
@@ -152,7 +155,7 @@ pcoa1
 ```
 
 ```{r pcoa-outlet-3-4}
-#Figure 2: axes 3 and 4 to check for structure not visible on the first 2 axes
+#Supplementary figure: axes 3 and 4 to check for structure not visible on the first 2 axes
 pcoa2 <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Outlet)) +
   geom_point(size = 3, alpha = 0.9) +
   labs(
@@ -237,9 +240,10 @@ pcoa_df$Clusters <- factor(km_optimal$cluster)
 #Number of sequences in each group:
 table(pcoa_df$Clusters)
 ```
+
 ```{r pcoa-group-1-2-coloured-by-group}
 #Figure 1: coloured by inferred sequence group:
-ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
+pcoa_group <-ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
   geom_point(size = 3, alpha = 0.9) +
   labs(
     x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
@@ -248,6 +252,8 @@ ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
     colour = "Group"
   ) +
   theme_classic()
+
+pcoa_group
 ```
 
 ```{r pcoa-group-3-4-coloured-by-group}
@@ -271,11 +277,12 @@ plot(sil_optimal, border = NA, main = paste0("Silhouette widths, k = ", optimal_
 
 - each group forms a separate cloud on both sets of PCoA axes
 
-```{r}
+```{r groups-by-outlet-plot}
 #adapted:
 # each coloured section shows the proportion of that outlet's sequences in each group
-ggplot(pcoa_df, aes(x = Outlet, fill = Clusters)) +
-  geom_bar(position = "fill") +
+outlet_bar <- ggplot(pcoa_df, aes(x = Outlet, fill = Clusters,
+                    group = factor(Clusters, levels = c("1", "2", "3", "5", "4")))) + #group sets stacking order so group 4 sits at the base to make figure cleaner
+  geom_bar(position = "fill") + #Further reading to make plot
   labs(
     x = "Food outlet",
     y = "Proportion of sequences",
@@ -331,7 +338,21 @@ The representative sequences for each group:
 Now need to put them in results/fasta_files/representatives directory (bash)
 
 
+# Saving figures for report
 
+```{r save-figures}
+#Figure 1A (pcoa by outlet)
+ggsave("../results/figures/fig1a_pcoa_outlet.png", plot = pcoa1, width = 7, height = 5, dpi = 300)
+
+#Figure 1B (pcoa by sequence group)
+ggsave("../results/figures/fig1b_pcoa_group.png", plot = pcoa_group, width = 7, height = 5, dpi = 300)
+
+#Figure 2 (proportions bar chart)
+ggsave("../results/figures/fig2_groups_by_outlet.png", plot = outlet_bar, width = 8, height = 5, dpi = 300)
+
+#Figure 3 (in tree.Rmd script)
+```
+ggplot2 ggsave documentation (Wickham, 2016)
 
 
 

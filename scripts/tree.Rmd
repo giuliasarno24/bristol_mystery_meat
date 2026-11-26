@@ -54,24 +54,29 @@ pdat
 
 
 
-# Neighbour-joining tree
+# 8.1 Neighbour-joining tree
 
  NJ used as the starting tree for maximum likelihood:
 
 ```{r nj-tree}
 #adapted: dist.ml() calculates protein distances
+#under the LG model (Schliep, 2011; Le and Gascuel, 2008)
 prot_dist <- dist.ml(pdat, model = "LG")
 
 #Estimate a neighbour-joining tree
 nj_tree <- nj(prot_dist)
+
+# Plot the tree
+plot(nj_tree, cex = 0.6, no.margin = TRUE, type="unrooted", lab4ut="axial")
 ```
 
 
 
-# Rooting with the outgroup:
+# 8.2 Rooting with the outgroup:
 
 ```{r outgroup}
 #Check the exact tip names before choosing the outgroup
+#ChatGPT used to help fix this bug - could not find tip names properly
 nj_tree$tip.label
 
 #Outgroup: must match a tip name exactly (change if a different outgroup is used)
@@ -80,24 +85,26 @@ OG   #should print a single number; integer(0) means the name did not match
 
 #Root the NJ tree using the outgroup
 rooted_NJtree <- root_node(nj_tree, OG)
-```
 
-
-```{r nj-plot, fig.height=8, fig.cap="Neighbour-joining tree of rpoB proteins, rooted with the outgroup."}
-#Plot the rooted NJ tree
+#Plot the rooted tree
 plot(rooted_NJtree, cex = 0.6, no.margin = TRUE)
 ```
 
 
+```{r nj-cladogram}
+#Plot the rooted NJ tree
+plot(rooted_NJtree, cex = 0.6, no.margin = TRUE, use.edge.length = F)
+```
 
-# Maximum-likelihood tree and model choice
+
+
+# 8.3 Maximum-likelihood tree and model choice using AIC
 
 ML uses the whole alignment and a model of evolution rather than just distances
 2 protein models compared using AIC
 
-```{r ml-trees}
-#adapted: "WAG" and "LG" are protein substitution models
-#DNA models "JC" and "HKY"; they are compared with AIC in the same way
+```{r ml-tree}
+#adapted: "WAG" and "LG" are protein substitution models (Whelan and Goldman, 2001). DNA models "JC" and "HKY" they are compared with AIC in the same way
 
 #Likelihood of the NJ tree under each model
 fit_wag <- pml(nj_tree, data = pdat, model = "WAG")
@@ -107,10 +114,23 @@ fit_lg  <- pml(nj_tree, data = pdat, model = "LG")
 fitWAG <- optim.pml(fit_wag, rearrangement = "NNI")
 fitLG  <- optim.pml(fit_lg,  rearrangement = "NNI")
 
+#adapted: the outgroup is located again in the ML tree, because its tip order differs from the NJ tree
+OG <- which(fitWAG$tree$tip.label == "Oscillatoriaceae_cyanobacterium")
+
+# Root the maximum-likelihood tree using the outgroup
+rooted_WAGtree <- root_node(fitWAG$tree, OG)
+
+# Plot the rooted tree
+plot(rooted_WAGtree, cex = 0.6, no.margin = TRUE)
+```
+
+The model with the lower AIC was used for the final tree.
+
+```{r aic}
 #Compute difference in AIC between models (positive = LG preferred, lower AIC is better)
 AIC(fitWAG) - AIC(fitLG)
 
-#adapted: keep the model with the lower AIC for the rest of the analysis
+#keep the model with the lower AIC for the rest of the analysis
 if (AIC(fitLG) < AIC(fitWAG)) {
   best_fit <- fitLG
 } else {
@@ -118,12 +138,10 @@ if (AIC(fitLG) < AIC(fitWAG)) {
 }
 ```
 
-The model with the lower AIC was used for the final tree.
 
+# 8.4 Comparing the NJ and ML trees
 
-# Comparing the NJ and ML trees
-
-```{r cophylo, fig.height=8, fig.cap="Comparison of the neighbour-joining (left) and maximum-likelihood (right) trees."}
+```{r cophylo}
 #adapted: the outgroup is found again in the ML tree, because its tip order differs from the NJ tree
 OG <- which(best_fit$tree$tip.label == "Oscillatoriaceae_cyanobacterium")
 
@@ -136,14 +154,18 @@ t1$edge.length <- NULL
 t2$edge.length <- NULL
 obj <- cophylo(t1, t2)
 
+#adapted: save Supplementary Figure S1 for the report
+#cannot be saved as object. Base R plot.
+png("../results/figures/figS1_nj_vs_ml.png", width = 2400, height = 1800, res = 300)
 plot(obj, link.type = "curved", link.lwd = 3, link.lty = "solid",
-     link.col = make.transparent("blue", 0.25), fsize = 0.3, use.edge.lengths = F)
+     link.col = make.transparent("blue", 0.25), fsize = 0.6, use.edge.lengths = F)
+dev.off()
 ```
 
 <!-- do NJ and ML agree on where each group goes? -->
 
 
-# Bootstrap support
+# 8.5 Bootstrap support
 
 bootstrap shows how consistently the alignment supports each grouping.
 100 replicates were used to keep computation manageable
@@ -160,19 +182,21 @@ rooted_MLtree <- clade_support(trees = bs, con = rooted_MLtree, digits = 2)
 
 takes around a minute to run.
 
-```{r final-tree, fig.height=8, fig.cap="Maximum-likelihood tree of rpoB proteins, rooted with the outgroup. Node labels are bootstrap support values (100 replicates)."}
+```{r final-tree}
 #adapted: replace underscores with spaces so tip labels are easier to read
 rooted_MLtree$tip.label <- gsub("_", " ", rooted_MLtree$tip.label)
 
 #Plot tree and support value
-plot(rooted_MLtree, cex = 0.6, no.margin = TRUE, use.edge.length = F)
-nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.6, frame = "none")
+#Figure 3 for the report (modified in microreact)
+plot(rooted_MLtree, cex = 0.8, no.margin = TRUE, use.edge.length = F)
+nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.7, frame = "none")
 ```
 
-```{r final-phylogram, fig.height=8, fig.cap="The same maximum-likelihood tree drawn with branch lengths."}
-#Phylogram with branch lengthsand support values
-plot(rooted_MLtree, cex = 0.6, no.margin = TRUE)
-nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.6, frame = "none")
+where each group falls, with bootstrap support, and what that says about its taxon
+
+```{r final-tree}
+#Write the final tree to a Newick file (write.tree: Week 5 lecture, "Reading / Writing Trees")
+write.tree(rooted_LGtree, file = "../results/phylogeny_fr/ml_tree_rooted_bootstrap.nwk")
 ```
 
 where each group falls
