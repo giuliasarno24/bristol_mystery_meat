@@ -196,7 +196,7 @@ where each group falls, with bootstrap support, and what that says about its tax
 
 ```{r final-tree}
 #Write the final tree to a Newick file (write.tree: Week 5 lecture, "Reading / Writing Trees")
-write.tree(rooted_LGtree, file = "../results/phylogeny_fr/ml_tree_rooted_bootstrap.nwk")
+write.tree(rooted_MLtree, file = "../results/phylogeny_fr/ml_tree_rooted_bootstrap.nwk")
 ```
 
 where each group falls
