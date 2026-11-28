@@ -14,6 +14,7 @@ output:
     number_sections: false
 ---
 
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
   echo = TRUE,       #displays the R code in the knitted document
@@ -21,6 +22,7 @@ knitr::opts_chunk$set(
   warning = FALSE    #hides warnings in the rendered output
 )
 ```
+
 
 # Aim
 
@@ -43,7 +45,7 @@ the alignment of all 26 rpoB proteins (Clustal Omega).
 ```{r read-alignment}
 #adapted: protein alignment is read directly from FASTA as amino acids
 pdat <- read.phyDat(
-  "../results/phylogeny_fr/alignment_clean.aln",
+  "../results/fasta_files/phylogeny_aligned.fasta",
   format = "fasta",
   type = "AA"
 )
@@ -196,7 +198,7 @@ where each group falls, with bootstrap support, and what that says about its tax
 
 ```{r final-tree}
 #Write the final tree to a Newick file
-write.tree(rooted_MLtree, file = "../results/phylogeny_fr/ml_tree_rooted_bootstrap.nwk")
+write.tree(rooted_MLtree, file = "../results/ml_tree_rooted_bootstrap.nwk")
 ```
 
 where each group falls
