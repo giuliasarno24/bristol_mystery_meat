@@ -285,7 +285,7 @@ plot(sil_optimal, border = NA, main = paste0("Silhouette widths, k = ", optimal_
 #adapted:
 # each coloured section shows the proportion of that outlet's sequences in each group
 outlet_bar <- ggplot(pcoa_df, aes(x = Outlet, fill = Clusters,
-                    group = factor(Clusters, levels = c("1", "2", "3", "5", "4")))) + #group sets stacking order so group 4 sits at the base to make figure cleaner
+                    group = factor(Clusters, levels = c("4", "1", "2", "3", "5")))) + #group sets stacking order so group 4 sits at the top to make figure cleaner
   geom_bar(position = "fill") + #Further reading to make plot
   labs(
     x = "Food outlet",
@@ -294,6 +294,8 @@ outlet_bar <- ggplot(pcoa_df, aes(x = Outlet, fill = Clusters,
     fill = "Group"
   ) +
   theme_classic()
+
+outlet_bar
 ```
 Sequence group 4 is present in outlets 1 and 2 only (large proportion) and all the others everywhere
 
