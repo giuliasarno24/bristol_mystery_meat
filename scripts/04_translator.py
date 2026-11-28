@@ -5,8 +5,6 @@
 
 
 ###--------Importing biopython--------
-to_stop=False
-
 from Bio import SeqIO #reads and writes sequence files
 from Bio.Seq import Seq #biopython sequence object
 from Bio.SeqRecord import SeqRecord #container which holds a sequence plus ID and description
@@ -53,7 +51,7 @@ for record in sequences:
                 best_frame = frame
                 best_strand = strand
 
-    ###Selecting the best ORF across all frames and strands for this sequence 
+    ###Adapted: print the strand, frame and length of the best ORF for this sequence.
     print(record.id, best_strand, best_frame, len(best_orf))
 
     ### Convert longest ORF string back to Seq object:
@@ -62,7 +60,7 @@ for record in sequences:
     ### Create a new SeqRecord for longest ORF for this sequence
     aa_record = SeqRecord(
         best_protein,
-        id=record.id, #keeps the same FASTA
+        id=record.id, #keeps the same FASTA id
         description=record.description,
         annotations={
             "type": "longest ORF",

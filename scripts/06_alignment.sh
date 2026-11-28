@@ -9,8 +9,8 @@
 #SBATCH --account=BISC040764
 
 
-#Run on the HPC: transfer phylogeny_sequences.fasta (made by 06_phylogeny_prep.sh)
-#and this script to Blue Pebble, then submit with 'sbatch tree_alignment.sh'
+#Run on BluePebble for Clustal Omega, submit with 'sbatch 06_alignment.sh'
+
 #Aligns the 5 representative proteins, 20 BLASTP references and the outgroup with Clustal Omega
 
 

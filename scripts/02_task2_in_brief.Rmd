@@ -36,20 +36,19 @@ Unless stated otherwise, code follows the R Phylogenetics worksheet (Keating, 20
 library(treesurgeon) #loads ape, phangorn and phytools; ape provides read.dna() and dist.dna()
 library(ggplot2)     #plotting PCoA results
 library(cluster)     #silhouette widths for candidate cluster solutions
-dir.create("../results/figures", showWarnings = FALSE)
+dir.create("../results/figures", showWarnings = FALSE) #adapted: creates the figures folder if it doesn't exist (R Core Team, 2025)
 ```
-Creating directory code taken from R Core Team 2025 page.
 
 
-#Task 2: Identification of sequence groups
+# Task 2: Identification of sequence groups
 
 ## Reading and inspecting the alignment
 
-Pairwise distances can only be calculated from aligned sequences, in which homologous nucleotide positions occupy the same columns (Keating, 2026). The Clustal Omega alignment of all 100 sequences is therefore read into R and inspected before any distances are calculated. --- include something about 5-mers? could say like oh also tried 5-mers but clusters was 2, which is clearly not true from pcoa, blah blah.
+Pairwise distances can only be calculated from aligned sequences, in which homologous nucleotide positions occupy the same columns (Keating, 2026). The Clustal Omega alignment of all 100 sequences is therefore read into R and inspected before any distances are calculated.
 
 ```{r read-alignment}
 #Read the ClustalO alignment into R as DNA data
-alignment <- read.dna( #ape reads alignment FASTA file
+alignment <- read.dna( #ape reads alignment FASTA file (Paradis and Schliep, 2019)
   "../results/fasta_files/all_sequences_aligned.fasta",
   format = "fasta"
 )
@@ -60,7 +59,7 @@ alignment
 #Visualise the alignment
 image(
     alignment,
-    show.labels = FALSE, #too many labels overlapping - unreadable
+    show.labels = FALSE, #too many labels overlapping - unreadable so hidden
     show.nucs = FALSE,
     cex = 0.4,
     col = c(hcl.colors(n = 4, palette = "zissou"), "grey", "white")
@@ -87,11 +86,11 @@ raw_distances <- dist.dna( #dist.dna comes from ape package
 #Inspect the first few pairs
 as.matrix(raw_distances)[1:3, 1:3] #converts raw distances to matrix and shows rows1-3 and cols1-3
 
-#Adapted: Range of raw distances across all pairs including maximum divergence
+#Adapted: Range of raw distances across all pairs including maximum divergence (R Core Team, 2025)
 summary(as.vector(raw_distances))
 #flattens all pairwise differences into one list and summary stats shown (inc. max divergence)
 
-#Adapted: percent identity = proportion of identical aligned positions = (1 - p) x 100
+#Adapted: percent identity = proportion of identical aligned positions = (1 - p) x 100 (R Core Team, 2025)
 percent_identity <- (1 - as.matrix(raw_distances)) * 100
 range(percent_identity[upper.tri(percent_identity)]) #each pair once, excluding self-comparisons
 
@@ -109,12 +108,12 @@ jc_dist <- dist.dna(
 - The first three sequences show the pattern: seq013 and seq016 differ by about 7% (same group), while seq022 differs from both by about 32% (a different group).
 
 
-##Principle coordinate analysis (PCoA)
+## Principal coordinate analysis (PCoA)
 
 PCoA represents the pairwise JC69 distances as points in a small number of dimensions while preserving the original distances as closely as possible (Keating, 2026). Each axis is reported with the percentage of the total positive eigenvalue sum it represents.
 
 ```{r pcoa}
-###--------erform PCoA--------
+###--------Perform PCoA--------
 pcoa_result <- cmdscale( 
   jc_dist, 
   k = 10, #keeps first 10 axes (all 10 used for clustering)
@@ -125,14 +124,14 @@ pcoa_result <- cmdscale(
 pcoa_df <- as.data.frame(pcoa_result$points)
 colnames(pcoa_df) <- paste0("PCoA", seq_len(ncol(pcoa_df)))
 
-# Calculate percentages from positive eigenvalues
+#Calculate percentages from positive eigenvalues
 eig <- pcoa_result$eig
 variance <- 100 * eig / sum(eig[eig > 0])
 #each axis gets labelled with these values
 
-# Add outlet information from the sequence names
-# e.g. "outlet_01_seq013" -> "outlet_01"
-pcoa_df$Outlet <- factor(sub("_seq.*$", "", rownames(pcoa_df)))
+#Add outlet information from the sequence names
+#e.g. "outlet_01_seq013" -> "outlet_01"
+pcoa_df$Outlet <- factor(sub("_seq.*$", "", rownames(pcoa_df))) #adapted: sub() removes "_seq..." from each name, the R version of sed 's/_seq.*$//' (R Core Team, 2025)
 
 #Check that exactly 8 outlets were recovered
 levels(pcoa_df$Outlet)
@@ -170,7 +169,7 @@ pcoa2
 ```
 - Axis 1 = 68.6% and axis 2 = 12.4%, so 81% of the structure is shown in the main plot. 
 - The first four axes = 94.8%, so the plots represent the data well.
-On axes 1–2 there are 3 clouds: group 4 on its own, group 2 on its own, and groups 1, 3 and 5 overlapping.
+- On axes 1–2 there are 3 clouds: group 4 on its own, group 2 on its own, and groups 1, 3 and 5 overlapping.
 - On axes 3–4, groups 1, 3 and 5 separate clearly. This explains why k = 3 also scored fairly well: 3 groups are close relatives of each other.
 
 
@@ -214,10 +213,10 @@ plot(
 )
 ```
 ```{r silhouette-table}
-# Adapted: Show the silhouette value for every k, not just the best
+#Adapted: Show the silhouette value for every k, not just the best (R Core Team, 2025)
 data.frame(k = k_values, mean_silhouette = round(mean_silhouette, 3))
 
-# Select the number of clusters with the highest mean silhouette width
+#Select the number of clusters with the highest mean silhouette width
 optimal_k <- k_values[which.max(mean_silhouette)]
 optimal_k
 ```
@@ -227,7 +226,7 @@ optimal_k
 - Group sizes are fairly even: 17, 22, 22, 17, 22.
 
 
-##Final clustering and assessment
+## Final clustering and assessment
 
 ```{r kmeans-final}
 ###--------Rerun k-means with the selected k--------
@@ -245,7 +244,7 @@ table(pcoa_df$Clusters)
 #Figure 1: coloured by inferred sequence group:
 pcoa_group <-ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
   geom_point(size = 3, alpha = 0.3) +
-  stat_ellipse(level = 0.95) +
+  stat_ellipse(level = 0.95) + #adapted: 95% ellipse around each group (Wickham, 2016)
   labs(
     x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
     y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
@@ -256,14 +255,14 @@ pcoa_group <-ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
 
 pcoa_group
 ```
-Ellipse method taken from ggplot2 documentation Wickham 2016
+Ellipses done to...
 
 
 ```{r pcoa-group-3-4-coloured-by-group}
 #Figure 2: coloured by inferred sequence group
 ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Clusters)) +
   geom_point(size = 3, alpha = 0.5) +
-  stat_ellipse(level = 0.95) +
+  stat_ellipse(level = 0.95) + #adapted: 95% ellipse around each group (Wickham, 2016)
   labs(
     x = paste0("PCoA3 (", round(variance[3], 1), "%)"),
     y = paste0("PCoA4 (", round(variance[4], 1), "%)"),
@@ -274,7 +273,7 @@ ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Clusters)) +
 ```
 
 ```{r silhouette-widths}
-#Adapted: per-sequence silhouette widths (not just the mean)
+#Adapted: per-sequence silhouette widths (not just the mean) (Maechler et al., 2026)
 sil_optimal <- silhouette(km_optimal$cluster, pcoa_dist)
 plot(sil_optimal, border = NA, main = paste0("Silhouette widths, k = ", optimal_k))
 ```
@@ -286,7 +285,7 @@ plot(sil_optimal, border = NA, main = paste0("Silhouette widths, k = ", optimal_
 # each coloured section shows the proportion of that outlet's sequences in each group
 outlet_bar <- ggplot(pcoa_df, aes(x = Outlet, fill = Clusters,
                     group = factor(Clusters, levels = c("4", "1", "2", "3", "5")))) + #group sets stacking order so group 4 sits at the top to make figure cleaner
-  geom_bar(position = "fill") + #Further reading to make plot
+  geom_bar(position = "fill") + #scales each bar to proportion (Wickham, 2016)
   labs(
     x = "Food outlet",
     y = "Proportion of sequences",
@@ -303,7 +302,7 @@ Sequence group 4 is present in outlets 1 and 2 only (large proportion) and all t
 ## Comparison of sequence groups with food outlets
 
 ```{r groups-vs-outlets}
-#Adapted: counts of sequences per outlet in each group
+#Adapted: counts of sequences per outlet in each group (R Core Team, 2025)
 table(Outlet = pcoa_df$Outlet, Group = pcoa_df$Clusters)
 ```
 - Group 4 occurs only at outlets 01 (9 sequences) and 02 (8 sequences). All 17 of its sequences come from those two outlets, and it makes up more than half of each outlet’s sequences. Candidate worth following up?
@@ -313,8 +312,7 @@ table(Outlet = pcoa_df$Outlet, Group = pcoa_df$Clusters)
 # Task 3: Selection of representative sequences
 
 ```{r representatives}
-###--------Select the most central sequence in each group--------
-#adapted: no code given to choose distances
+###--------Adapted: Select the most central sequence in each group--------
 
 #JC69 distances as a full matrix so rows/columns can be selected by name
 jc_matrix <- as.matrix(jc_dist)
@@ -325,7 +323,7 @@ for (g in 1:optimal_k) {
   #names of the sequences in this group
   members <- rownames(pcoa_df)[pcoa_df$Clusters == g]
 
-  #average JC69 distance from each member to the rest of its group
+  #average JC69 distance from each member to the rest of its group (R Core Team, 2025)
   mean_dist <- rowMeans(jc_matrix[members, members])
 
   #most central sequence = smallest average distance
@@ -341,14 +339,16 @@ The representative sequences for each group:
 [1] "outlet_02_seq053" "outlet_08_seq092" "outlet_05_seq033"
 [4] "outlet_02_seq077" "outlet_05_seq074"
 
-Now need to put them in results/fasta_files/representatives directory (bash)
+These were copied with scripts/03_representatives.sh
 
 
 # Saving figures for report
 
 ```{r save-figures}
+###--------Saving figures for report--------
+
 #Figure 1A (pcoa by outlet)
-ggsave("../results/figures/fig1a_pcoa_outlet.png", plot = pcoa1, width = 7, height = 5, dpi = 300)
+ggsave("../results/figures/fig1a_pcoa_outlet.png", plot = pcoa1, width = 7, height = 5, dpi = 300) #ggplot2 ggsave documentation (Wickham, 2016)
 
 #Figure 1B (pcoa by sequence group)
 ggsave("../results/figures/fig1b_pcoa_group.png", plot = pcoa_group, width = 7, height = 5, dpi = 300)
@@ -358,10 +358,19 @@ ggsave("../results/figures/fig2_groups_by_outlet.png", plot = outlet_bar, width 
 
 #Figure 3 (in tree.Rmd script)
 ```
-ggplot2 ggsave documentation (Wickham, 2016)
 
 
 
 # References
 
-<!-- to be added -->
+Keating, J.N. (2026) *Exploring Sequence Evolution and Phylogenetic Trees in R* [practical worksheet]. Introduction to Bioinformatics, University of Bristol.
+
+Maechler, M., Rousseeuw, P., Struyf, A., Hubert, M. and Hornik, K. (2026) *cluster: Cluster Analysis Basics and Extensions*. R package version 2.1.8. Available at: https://CRAN.R-project.org/package=cluster (Accessed: 9 November 2026).
+
+Paradis, E. and Schliep, K. (2019) 'ape 5.0: an environment for modern phylogenetics and evolutionary analyses in R', *Bioinformatics*, 35(3), pp. 526–528. doi:10.1093/bioinformatics/bty633.
+
+R Core Team (2025) *R: A Language and Environment for Statistical Computing*. Vienna: R Foundation for Statistical Computing. Available at: https://www.R-project.org/ (Accessed: 7 November 2026).
+
+University of Bristol (2026) *Pipeline Analysis Brief: Bristol Bacteria Meat Mystery*. Introduction to Bioinformatics assessment brief. Unpublished course material.
+
+Wickham, H. (2016) *ggplot2: Elegant Graphics for Data Analysis*. 2nd edn. New York: Springer-Verlag. doi:10.1007/978-3-319-24277-4.

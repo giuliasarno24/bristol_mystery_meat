@@ -40,10 +40,10 @@ library(treesurgeon) #loads ape, phangorn and phytools
 
 # Reading the protein alignment
 
-the alignment of all 26 rpoB proteins (Clustal Omega).
+the alignment of all 26 rpoB proteins (Clustal Omega). (Sievers et al., 2011)
 
 ```{r read-alignment}
-#adapted: protein alignment is read directly from FASTA as amino acids
+#adapted: protein alignment is read directly from FASTA as amino acids (Schliep, 2011)
 pdat <- read.phyDat(
   "../results/fasta_files/phylogeny_aligned.fasta",
   format = "fasta",
@@ -78,7 +78,6 @@ plot(nj_tree, cex = 0.6, no.margin = TRUE, type="unrooted", lab4ut="axial")
 
 ```{r outgroup}
 #Check the exact tip names before choosing the outgroup
-#ChatGPT used to help fix this bug - could not find tip names properly
 nj_tree$tip.label
 
 #Outgroup: must match a tip name exactly (change if a different outgroup is used)
@@ -106,24 +105,15 @@ ML uses the whole alignment and a model of evolution rather than just distances
 2 protein models compared using AIC
 
 ```{r ml-tree}
-#adapted: "WAG" and "LG" are protein substitution models (Whelan and Goldman, 2001). DNA models "JC" and "HKY" they are compared with AIC in the same way
+#adapted: WAG and LG are protein models, compared with AIC in the same way as JC and HKY (Whelan and Goldman, 2001; Le and Gascuel, 2008)
 
-#Likelihood of the NJ tree under each model
+#Adapted: Likelihood of the NJ tree under each model (Schliep, 2011)
 fit_wag <- pml(nj_tree, data = pdat, model = "WAG")
 fit_lg  <- pml(nj_tree, data = pdat, model = "LG")
 
 #Optimise each tree using maximum likelihood (nearest-neighbour interchange)
 fitWAG <- optim.pml(fit_wag, rearrangement = "NNI")
 fitLG  <- optim.pml(fit_lg,  rearrangement = "NNI")
-
-#adapted: the outgroup is located again in the ML tree, because its tip order differs from the NJ tree
-OG <- which(fitWAG$tree$tip.label == "Oscillatoriaceae_cyanobacterium")
-
-# Root the maximum-likelihood tree using the outgroup
-rooted_WAGtree <- root_node(fitWAG$tree, OG)
-
-# Plot the rooted tree
-plot(rooted_WAGtree, cex = 0.6, no.margin = TRUE)
 ```
 
 The model with the lower AIC was used for the final tree.
@@ -157,7 +147,7 @@ t2$edge.length <- NULL
 obj <- cophylo(t1, t2)
 
 #adapted: save Supplementary Figure S1 for the report
-#cannot be saved as object. Base R plot.
+#cannot be saved as object. Base R plot (R Core Team, 2025).
 png("../results/figures/figS1_nj_vs_ml.png", width = 2400, height = 1800, res = 300)
 plot(obj, link.type = "curved", link.lwd = 3, link.lty = "solid",
      link.col = make.transparent("blue", 0.25), fsize = 0.6, use.edge.lengths = F)
@@ -185,19 +175,22 @@ rooted_MLtree <- clade_support(trees = bs, con = rooted_MLtree, digits = 2)
 takes around a minute to run.
 
 ```{r final-tree}
-###--------(R Core Team, 2025)--------
-#adapted: replace underscores with spaces so tip labels are easier to read
+###--------Saving Newick file of tree--------
+#Write the final tree to a Newick file before creating image .png of it for report
+write.tree(rooted_MLtree, file = "../results/ml_tree_rooted_bootstrap.nwk") #Adapted: (Paradis and Schliep, 2019)
+
+#adapted: replace underscores with spaces so tip labels are easier to read (R Core Team, 2025)
 rooted_MLtree$tip.label <- gsub("_", " ", rooted_MLtree$tip.label)
 
 #adapted: colour the tips: red for the five group representatives (names starting with "group"),
 #black for BLASTP references and the outgroup
-tip_colours <- ifelse(grepl("^group", rooted_MLtree$tip.label), "red", "black")
+tip_colours <- ifelse(grepl("^group", rooted_MLtree$tip.label), "red", "black") #adapted from (R Core Team, 2025)
 
 
-###---------(Paradis and Schliep, 2019)--------
+###---------Plotting the tree on R--------
 #Plot the tree with branch lengths (phylogram) and bootstrap support
 #adapted: label.offset moves the tip names slightly right so they do not overlap the tip points
-plot(rooted_MLtree, cex = 0.8, no.margin = TRUE, label.offset = 0.02)
+plot(rooted_MLtree, cex = 0.8, no.margin = TRUE, label.offset = 0.02) #adapted from Paradis and Schliep, 2019
 nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.7, frame = "none")
 
 #adapted: coloured points at the tips
@@ -210,12 +203,9 @@ add.scale.bar()
 where each group falls, with bootstrap support, and what that says about its taxon
 
 ```{r save-tree}
-#Write the final tree to a Newick file
-write.tree(rooted_MLtree, file = "../results/ml_tree_rooted_bootstrap.nwk")
-
 #adapted: remove support labels at the root, where support is not meaningful (R Core Team, 2025)
-rooted_MLtree$node.label[1] <- ""                                     #root
-rooted_MLtree$node.label[rooted_MLtree$node.label == "0"] <- ""       #node next to the root
+rooted_MLtree$node.label[1] <- "" #root
+rooted_MLtree$node.label[rooted_MLtree$node.label == "0"] <- "" #node next to the root, and also blanks any other node with 0 support
 
 #adapted: save as .png for fig3 in report (R Core Team, 2025)
 png("../results/figures/fig3_ml_tree.png", width = 2400, height = 2000, res = 300)
@@ -239,3 +229,15 @@ what that says about its taxon
 # References
 
 Keating, J.N. (2026) *Exploring Sequence Evolution and Phylogenetic Trees in R* [practical worksheet]. Introduction to Bioinformatics, University of Bristol.
+
+Le, S.Q. and Gascuel, O. (2008) 'An improved general amino acid replacement matrix', *Molecular Biology and Evolution*, 25(7), pp. 1307–1320. doi:10.1093/molbev/msn067.
+
+Paradis, E. and Schliep, K. (2019) 'ape 5.0: an environment for modern phylogenetics and evolutionary analyses in R', *Bioinformatics*, 35(3), pp. 526–528. doi:10.1093/bioinformatics/bty633.
+
+R Core Team (2025) *R: A Language and Environment for Statistical Computing*. Vienna: R Foundation for Statistical Computing. Available at: https://www.R-project.org/ (Accessed: 7 November 2026).
+
+Schliep, K.P. (2011) 'phangorn: phylogenetic analysis in R', *Bioinformatics*, 27(4), pp. 592–593. doi:10.1093/bioinformatics/btq706.
+
+Sievers, F., Wilm, A., Dineen, D., Gibson, T.J., Karplus, K., Li, W., Lopez, R., McWilliam, H., Remmert, M., Söding, J., Thompson, J.D. and Higgins, D.G. (2011) 'Fast, scalable generation of high-quality protein multiple sequence alignments using Clustal Omega', *Molecular Systems Biology*, 7, p. 539. doi:10.1038/msb.2011.75.
+
+Whelan, S. and Goldman, N. (2001) 'A general empirical model of protein evolution derived from multiple protein families using a maximum-likelihood approach', *Molecular Biology and Evolution*, 18(5), pp. 691–699. doi:10.1093/oxfordjournals.molbev.a003851.

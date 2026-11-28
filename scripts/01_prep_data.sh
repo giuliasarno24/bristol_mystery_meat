@@ -9,8 +9,7 @@
 #SBATCH --account=BISC040764
 
 
-#Run code in HPC (transfer sequences_by_outlet.zip and current shell file to a directory in HPC system)
-#To allow clustal omega use
+#Run code on BluePebble so Clustal Omega is available
 
 
 ###--------Define directories--------

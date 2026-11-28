@@ -1,14 +1,14 @@
 #!/bin/bash
 
-#Run from the main mmeat directory using 'bash scripts/06_phylogeny_sequences.sh'
-#Combines the 5 representative proteins, 20 BLASTP reference proteins and the outgroup
-#into one FASTA file for multiple sequence alignment and phylogenetic analysis
+#Combines the 5 representative proteins, 20 BLASTP reference proteins and the outgroup into one FASTA file for multiple sequence alignment and phylogenetic analysis
+
+#Run from the main mmeat directory using 'bash scripts/05_phylogeny_prep.sh'
 
 
 ###--------Define files and directories--------
-reps="results/fasta_files/representatives_protein.fasta"   #translated representatives (04_translator.py)
-ref_dir="results/fasta_files/references"                    #BLASTP reference proteins (4 per group)
-outgroup="results/fasta_files/outgroup.fasta"               #outgroup protein
+reps="results/fasta_files/representatives_protein.fasta" #translated representatives (04_translator.py)
+ref_dir="results/fasta_files/references" #BLASTP reference proteins (4 per group)
+outgroup="results/fasta_files/outgroup.fasta" #outgroup protein
 combined="results/fasta_files/phylogeny_sequences.fasta"
 
 
@@ -29,6 +29,7 @@ for i in "$ref_dir"/group*_reference_*.fasta "$outgroup"; do
     cat "$i"
     echo
 done | sed '/^$/d' | sed 's/^>.*\[/>/' | sed 's/\]$//' | sed 's/ /_/g' >> "$combined"
+#\[ matches a literal [ instead of starting a character set (Free Software Foundation, 2022)
 
 
 ###--------Check the combined file--------
