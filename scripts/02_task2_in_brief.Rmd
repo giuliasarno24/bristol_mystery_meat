@@ -256,6 +256,8 @@ pcoa_group <-ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
 
 pcoa_group
 ```
+Ellipse method taken from ggplot2 documentation Wickham 2016
+
 
 ```{r pcoa-group-3-4-coloured-by-group}
 #Figure 2: coloured by inferred sequence group
