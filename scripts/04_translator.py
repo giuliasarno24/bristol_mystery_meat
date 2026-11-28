@@ -1,12 +1,11 @@
-#Workshop material + Biopython Tutorial and Cookbook, ‘Nucleotide sequences and (reverse) complements
+#Task 4. finding longest ORF in each representative sequence
 
-#Task 4: find longest ORF in each representative sequence
 #Ensure to run from mmeat directory directly, not from scripts directory
 #Ensure biopython is installed (python -m pip install biopython) in terminal
 
 
 ###--------Importing biopython--------
-from tkinter import FALSE
+to_stop=False
 
 from Bio import SeqIO #reads and writes sequence files
 from Bio.Seq import Seq #biopython sequence object
@@ -37,8 +36,8 @@ for record in sequences:
     
         ### Translating each reading frame:
         for frame in range(3):
-             protein = strand_seq[frame:].translate(to_stop=FALSE)
-        #cuts off the first 0, 1 or 2 bases
+             protein = strand_seq[frame:].translate(to_stop=False)
+        #cuts off the first 0, 1, or 2 bases
         #converts the codons into amino acids using the standard genetic code.
         #keeps going past stop codons and marks each one as an (*)
 
@@ -54,10 +53,13 @@ for record in sequences:
                 best_frame = frame
                 best_strand = strand
 
+    ###Selecting the best ORF across all frames and strands for this sequence 
+    print(record.id, best_strand, best_frame, len(best_orf))
+
     ### Convert longest ORF string back to Seq object:
     best_protein = Seq(best_orf)
 
-    ### Create a new SeqRecord for longerst ORF for this sequence
+    ### Create a new SeqRecord for longest ORF for this sequence
     aa_record = SeqRecord(
         best_protein,
         id=record.id, #keeps the same FASTA
@@ -70,7 +72,7 @@ for record in sequences:
     )
 
     ### Add to output list of translated sequences
-    aa_sequences.append(aa_record) 
+    aa_sequences.append(aa_record)
 
 
 ###--------Write all translated longest-ORF sequences to FASTA file--------
