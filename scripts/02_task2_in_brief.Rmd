@@ -244,7 +244,8 @@ table(pcoa_df$Clusters)
 ```{r pcoa-group-1-2-coloured-by-group}
 #Figure 1: coloured by inferred sequence group:
 pcoa_group <-ggplot(pcoa_df, aes(x = PCoA1, y = PCoA2, colour = Clusters)) +
-  geom_point(size = 3, alpha = 0.9) +
+  geom_point(size = 3, alpha = 0.3) +
+  stat_ellipse(level = 0.95) +
   labs(
     x = paste0("PCoA1 (", round(variance[1], 1), "%)"),
     y = paste0("PCoA2 (", round(variance[2], 1), "%)"),
@@ -259,7 +260,8 @@ pcoa_group
 ```{r pcoa-group-3-4-coloured-by-group}
 #Figure 2: coloured by inferred sequence group
 ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Clusters)) +
-  geom_point(size = 3, alpha = 0.9) +
+  geom_point(size = 3, alpha = 0.5) +
+  stat_ellipse(level = 0.95) +
   labs(
     x = paste0("PCoA3 (", round(variance[3], 1), "%)"),
     y = paste0("PCoA4 (", round(variance[4], 1), "%)"),
