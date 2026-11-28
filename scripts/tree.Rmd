@@ -185,20 +185,49 @@ rooted_MLtree <- clade_support(trees = bs, con = rooted_MLtree, digits = 2)
 takes around a minute to run.
 
 ```{r final-tree}
+###--------(R Core Team, 2025)--------
 #adapted: replace underscores with spaces so tip labels are easier to read
 rooted_MLtree$tip.label <- gsub("_", " ", rooted_MLtree$tip.label)
 
-#Plot tree and support value
-#Figure 3 for the report (modified in microreact)
-plot(rooted_MLtree, cex = 0.8, no.margin = TRUE, use.edge.length = F)
+#adapted: colour the tips: red for the five group representatives (names starting with "group"),
+#black for BLASTP references and the outgroup
+tip_colours <- ifelse(grepl("^group", rooted_MLtree$tip.label), "red", "black")
+
+
+###---------(Paradis and Schliep, 2019)--------
+#Plot the tree with branch lengths (phylogram) and bootstrap support
+#adapted: label.offset moves the tip names slightly right so they do not overlap the tip points
+plot(rooted_MLtree, cex = 0.8, no.margin = TRUE, label.offset = 0.02)
 nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.7, frame = "none")
+
+#adapted: coloured points at the tips
+tiplabels(pch = 19, col = tip_colours, cex = 1)
+
+#adapted: scale bar for branch lengths (amino-acid substitutions per site) 
+add.scale.bar()
 ```
 
 where each group falls, with bootstrap support, and what that says about its taxon
 
-```{r final-tree}
+```{r save-tree}
 #Write the final tree to a Newick file
 write.tree(rooted_MLtree, file = "../results/ml_tree_rooted_bootstrap.nwk")
+
+#adapted: remove support labels at the root, where support is not meaningful (R Core Team, 2025)
+rooted_MLtree$node.label[1] <- ""                                     #root
+rooted_MLtree$node.label[rooted_MLtree$node.label == "0"] <- ""       #node next to the root
+
+#adapted: save as .png for fig3 in report (R Core Team, 2025)
+png("../results/figures/fig3_ml_tree.png", width = 2400, height = 2000, res = 300)
+
+plot(rooted_MLtree, cex = 0.8, no.margin = TRUE, label.offset = 0.02)
+
+#adapted: adj moves each support value left of and above its node so it does not overlap the branch lines (Paradis and Schliep, 2019)
+nodelabels(text = rooted_MLtree$node.label, col = "darkred", cex = 0.7, frame = "none", adj = c(1.1, -0.3))
+tiplabels(pch = 19, col = tip_colours, cex = 1)
+add.scale.bar()
+
+dev.off()
 ```
 
 where each group falls
