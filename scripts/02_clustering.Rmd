@@ -356,7 +356,7 @@ ggsave("../results/figures/fig1b_pcoa_group.png", plot = pcoa_group, width = 7, 
 #Figure 2 (proportions bar chart)
 ggsave("../results/figures/fig2_groups_by_outlet.png", plot = outlet_bar, width = 8, height = 5, dpi = 300)
 
-#Figure 3 (in tree.Rmd script)
+#Figure 3 (in 07_tree.Rmd script)
 ```
 
 
