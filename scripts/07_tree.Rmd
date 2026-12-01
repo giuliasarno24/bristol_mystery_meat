@@ -26,10 +26,10 @@ knitr::opts_chunk$set(
 
 # Aim
 
-<!-- estimate a rooted tree of the 5 representative proteins, 20 BLASTP references
-and the outgroup, to check the taxonomic identity of each sequence group. -->
+This document implements Task 7 of the report brief:
+Estimating a rooted phylogenetic tree of the 5 representative proteins, the 20 BLASTP reference proteins (4 per group) and the outgroup, to investigate the taxonomic identity of each sequence group.
 
-Code follows the R Phylogenetics worksheet (Keating, 2026), Exercise 3. Changes needed because the data are protein rather than DNA are marked `adapted`.
+Code follows the R Phylogenetics worksheet (Keating, 2026), Changes needed because the data are protein rather than DNA are marked `adapted`.
 
 
 ```{r load-libraries}
@@ -40,7 +40,7 @@ library(treesurgeon) #loads ape, phangorn and phytools
 
 # Reading the protein alignment
 
-the alignment of all 26 rpoB proteins (Clustal Omega). (Sievers et al., 2011)
+The Clustal Omega alignment (Sievers et al., 2011) of all 26 RpoB (RNA polymerase subunit beta) proteins was made on Blue Pebble with `scripts/06_alignment.sh` and is read into R here.
 
 ```{r read-alignment}
 #adapted: protein alignment is read directly from FASTA as amino acids (Schliep, 2011)
@@ -54,11 +54,12 @@ pdat <- read.phyDat(
 pdat
 ```
 
+- The alignment contains 26 sequences across 1,333 aligned positions, with 930 different site patterns, so there is plenty of variation to estimate a tree from.
 
 
-# 8.1 Neighbour-joining tree
+# 7.1 Neighbour-joining tree
 
- NJ used as the starting tree for maximum likelihood:
+Neighbour joining (NJ) builds a tree quickly from pairwise distances (Keating, 2026). JC69 distances are used for DNA, but these are protein distances, so were calculated under the LG amino-acid model instead. The NJ tree is used as the starting tree for maximum likelihood.
 
 ```{r nj-tree}
 #adapted: dist.ml() calculates protein distances
@@ -74,7 +75,9 @@ plot(nj_tree, cex = 0.6, no.margin = TRUE, type="unrooted", lab4ut="axial")
 
 
 
-# 8.2 Rooting with the outgroup:
+# 7.2 Rooting with the outgroup:
+
+The NJ tree is unrooted, so it does not show the direction of evolution (Keating, 2026). It was rooted with the outgroup, an Oscillatoriaceae cyanobacterium RpoB sequence, which falls outside the phyla represented by the BLASTP references (outgroup choice is justified in the report).
 
 ```{r outgroup}
 #Check the exact tip names before choosing the outgroup
@@ -99,10 +102,9 @@ plot(rooted_NJtree, cex = 0.6, no.margin = TRUE, use.edge.length = F)
 
 
 
-# 8.3 Maximum-likelihood tree and model choice using AIC
+# 7.3 Maximum-likelihood tree and model choice using AIC
 
-ML uses the whole alignment and a model of evolution rather than just distances
-2 protein models compared using AIC
+Maximum likelihood (ML) uses the whole alignment and a model of evolution, rather than only pairwise distances, and gives each tree a likelihood score so models can be compared (Keating, 2026). Two empirical protein models, WAG and LG, were compared using AIC.
 
 ```{r ml-tree}
 #adapted: WAG and LG are protein models, compared with AIC in the same way as JC and HKY (Whelan and Goldman, 2001; Le and Gascuel, 2008)
@@ -116,7 +118,8 @@ fitWAG <- optim.pml(fit_wag, rearrangement = "NNI")
 fitLG  <- optim.pml(fit_lg,  rearrangement = "NNI")
 ```
 
-The model with the lower AIC was used for the final tree.
+- Under both models, NNI made 0 moves, so ML optimisation only adjusted branch lengths and kept the NJ topology.
+- The final log-likelihood was −21,981.58 under WAG and −22,031.61 under LG.
 
 ```{r aic}
 #Compute difference in AIC between models (positive = LG preferred, lower AIC is better)
@@ -130,8 +133,11 @@ if (AIC(fitLG) < AIC(fitWAG)) {
 }
 ```
 
+- The AIC difference is −100.1, so WAG has the lower AIC and is strongly preferred over LG (Keating, 2026). The WAG tree was used for the rest of the analysis.
+- LG was still used for the NJ distances, but this only affects the starting tree, which ML then evaluates under WAG.
 
-# 8.4 Comparing the NJ and ML trees
+
+# 7.4 Comparing the NJ and ML trees
 
 ```{r cophylo}
 #adapted: the outgroup is found again in the ML tree, because its tip order differs from the NJ tree
@@ -154,14 +160,12 @@ plot(obj, link.type = "curved", link.lwd = 3, link.lty = "solid",
 dev.off()
 ```
 
-<!-- do NJ and ML agree on where each group goes? -->
+- Because NNI made no moves, the NJ and ML trees have the same topology, so every group falls in the same place in both trees (Supplementary Figure S1). The two methods therefore agree, which adds confidence to the placements.
 
 
-# 8.5 Bootstrap support
+# 7.5 Bootstrap support
 
-bootstrap shows how consistently the alignment supports each grouping.
-100 replicates were used to keep computation manageable
-Use 1,000 on HPC?
+Bootstrapping resamples alignment columns with replacement and re-estimates the tree each time, to show how consistently the data support each clade (Keating, 2026). At least 1,000 replicates were recommended by Keating et al., 2026 , but 100 were used to keep computation time manageable (about 1 minute). Support values are shown as proportions of the 100 bootstrap trees (e.g. 1 = 100%).
 
 ```{r bootstrap, cache=TRUE}
 #Get bootstrap replicates
@@ -171,8 +175,6 @@ bs <- bootstrap.pml(best_fit, bs = 100, multicore = T, optNni = TRUE,
 #Get bootstrap support
 rooted_MLtree <- clade_support(trees = bs, con = rooted_MLtree, digits = 2)
 ```
-
-takes around a minute to run.
 
 ```{r final-tree}
 ###--------Saving Newick file of tree--------
@@ -200,7 +202,14 @@ tiplabels(pch = 19, col = tip_colours, cex = 1)
 add.scale.bar()
 ```
 
-where each group falls, with bootstrap support, and what that says about its taxon
+The tree splits into two main clades, both with full support (1): one containing Bacillota (*Staphylococcus* and related genera, and lactic acid bacteria) and one containing Actinomycetota (*Bifidobacterium* and Micrococcales). Each representative is placed as follows:
+
+> - **Group 4 (outlet_02_seq077)** sits within *Staphylococcus*, as the sister of *Staphylococcus aureus* on a very short branch. The *Staphylococcus* clade has full support (1), so group 4 is very likely *S. aureus*. Group 4 is the group found only at outlets 01 and 02, so these two outlets are implicated.
+> - **Group 2 (outlet_08_seq092)** falls within *Lactiplantibacillus*, closest to *L. plantarum*, with full support for the genus.
+> - **Group 1 (outlet_02_seq053)** falls within *Bifidobacterium*, closest to *B. longum*, with full support.
+> - **Group 5 (outlet_05_seq074)** falls within *Brachybacterium*, closest to an unclassified *Brachybacterium* sequence, with full support.
+> - **Group 3 (outlet_05_seq033)** falls within the Micrococcaceae, with *Kocuria* and *Citricoccus*, but its position within the family is weakly supported: it groups with *Citricoccus zhacaiensis* with only 0.58 support, and its branch is longer than those of the other representatives. Group 3 can therefore only be placed confidently at family level.
+> - The deeper relationships among the Micrococcales families are poorly supported (0.42–0.88), but these do not affect the placement of any group.
 
 ```{r save-tree}
 #adapted: remove support labels at the root, where support is not meaningful (R Core Team, 2025)
@@ -220,10 +229,24 @@ add.scale.bar()
 dev.off()
 ```
 
-where each group falls
-with bootstrap support
-what that says about its taxon
+The support labels at the root and at the node next to it were removed for Figure 3. Support at the root is not meaningful, and the 0 at the next node comes from the tree being rooted after bootstrapping, not from a lack of support. No other node in the tree has 0 support.
 
+
+# Summary
+
+- WAG was the best-fitting protein model (AIC difference of 100.1 over LG), and the NJ and ML trees have the same topology.
+- Group 4, the group restricted to outlets 01 and 02, groups with *Staphylococcus aureus*.
+- Groups 1, 2 and 5 are placed confidently in *Bifidobacterium*, *Lactiplantibacillus* and *Brachybacterium*. Group 3 can only be placed in the Micrococcaceae.
+
+
+## Limitations
+
+The tree is based on a single locus (*rpoB*), so it represents the gene tree rather than the species tree. Horizontal gene transfer or lineage-specific rate variation could cause the two to differ, so a multi-locus or genome-scale analysis would be needed to confirm the placements.
+- Only 100 bootstrap replicates were used, below the 1,000 recommended for stable support estimates (Keating, 2026). Well-supported clades are unlikely to change, but intermediate values such as the 0.58 linking group 3 to *Citricoccus* could shift, so 1,000 replicates on Blue Pebble would be preferable.
+- Group 3 is only resolved to family level (Micrococcaceae), because its sister relationship with *Citricoccus zhacaiensis* is weakly supported (0.58). Its long branch also suggests its closest relatives may be missing from the reference set, so denser taxon sampling within the Micrococcaceae would be needed.
+- Only two empirical substitution models (WAG and LG) were compared, and neither allowed substitution rates to differ between sites. In real proteins some sites evolve much faster than others, so this simplification could distort branch lengths and, in some cases, the topology.
+- The alignment was not trimmed, so poorly aligned columns of uncertain homology were retained and may have added noise to the phylogenetic signal.
+- Each group is represented by a single medoid, so the tree assumes it is typical of its group. This is reasonable given the strong cluster separation (mean silhouette width 0.806), but within-group diversity is not captured.
 
 
 # References
