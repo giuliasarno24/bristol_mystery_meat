@@ -29,7 +29,7 @@ knitr::opts_chunk$set(
 This document implements Task 7 of the report brief:
 Estimating a rooted phylogenetic tree of the 5 representative proteins, the 20 BLASTP reference proteins (4 per group) and the outgroup, to investigate the taxonomic identity of each sequence group.
 
-Code follows the R Phylogenetics worksheet (Keating, 2026), Changes needed because the data are protein rather than DNA are marked `adapted`.
+Code follows the R Phylogenetics worksheet (Keating, 2026). Changes needed because the data are protein rather than DNA are marked `adapted`.
 
 
 ```{r load-libraries}
@@ -165,7 +165,7 @@ dev.off()
 
 # 7.5 Bootstrap support
 
-Bootstrapping resamples alignment columns with replacement and re-estimates the tree each time, to show how consistently the data support each clade (Keating, 2026). At least 1,000 replicates were recommended by Keating et al., 2026 , but 100 were used to keep computation time manageable (about 1 minute). Support values are shown as proportions of the 100 bootstrap trees (e.g. 1 = 100%).
+Bootstrapping resamples alignment columns with replacement and re-estimates the tree each time, to show how consistently the data support each clade (Keating, 2026). At least 1,000 replicates were recommended by Keating, 2026 , but 100 were used to keep computation time manageable (about 1 minute). Support values are shown as proportions of the 100 bootstrap trees (e.g. 1 = 100%).
 
 ```{r bootstrap, cache=TRUE}
 #Get bootstrap replicates
@@ -204,12 +204,13 @@ add.scale.bar()
 
 The tree splits into two main clades, both with full support (1): one containing Bacillota (*Staphylococcus* and related genera, and lactic acid bacteria) and one containing Actinomycetota (*Bifidobacterium* and Micrococcales). Each representative is placed as follows:
 
-> - **Group 4 (outlet_02_seq077)** sits within *Staphylococcus*, as the sister of *Staphylococcus aureus* on a very short branch. The *Staphylococcus* clade has full support (1), so group 4 is very likely *S. aureus*. Group 4 is the group found only at outlets 01 and 02, so these two outlets are implicated.
+> - **Group 4 (outlet_02_seq077)** sits within *Staphylococcus*, as the sister of *Staphylococcus aureus* on a very short branch. The *Staphylococcus* clade has full support (1), so group 4 is very likely *S. aureus*. Group 4 is the group found only at outlets 01 and 02, so these two outlets are implicated and linked to *S. aureus*.
 > - **Group 2 (outlet_08_seq092)** falls within *Lactiplantibacillus*, closest to *L. plantarum*, with full support for the genus.
 > - **Group 1 (outlet_02_seq053)** falls within *Bifidobacterium*, closest to *B. longum*, with full support.
 > - **Group 5 (outlet_05_seq074)** falls within *Brachybacterium*, closest to an unclassified *Brachybacterium* sequence, with full support.
-> - **Group 3 (outlet_05_seq033)** falls within the Micrococcaceae, with *Kocuria* and *Citricoccus*, but its position within the family is weakly supported: it groups with *Citricoccus zhacaiensis* with only 0.58 support, and its branch is longer than those of the other representatives. Group 3 can therefore only be placed confidently at family level.
+> - **Group 3 (outlet_05_seq033)** falls within the Micrococcaceae, with *Kocuria* and *Citricoccus*, but its position within the family is weakly supported, as it groups with *Citricoccus zhacaiensis* with only 0.58 support, and its branch is longer than those of the other representatives. Group 3 can therefore only be placed confidently at family level.
 > - The deeper relationships among the Micrococcales families are poorly supported (0.42–0.88), but these do not affect the placement of any group.
+> - Groups 1, 2, 3 and 5 are found at most outlets, so these taxa are not linked to any particular outlet. Only group 4 is both restricted to specific outlets (01 and 02) and identified to species level (*S. aureus*), so it is the strongest candidate for the outbreak strain. Its link to food poisoning is discussed in the report (Kadariya et al., 2014).
 
 ```{r save-tree}
 #adapted: remove support labels at the root, where support is not meaningful (R Core Team, 2025)
@@ -241,7 +242,7 @@ The support labels at the root and at the node next to it were removed for Figur
 
 ## Limitations
 
-The tree is based on a single locus (*rpoB*), so it represents the gene tree rather than the species tree. Horizontal gene transfer or lineage-specific rate variation could cause the two to differ, so a multi-locus or genome-scale analysis would be needed to confirm the placements.
+- The tree is based on a single locus (*rpoB*), so it represents the gene tree rather than the species tree. Horizontal gene transfer or lineage-specific rate variation could cause the two to differ, so a multi-locus or genome-scale analysis would be needed to confirm the placements.
 - Only 100 bootstrap replicates were used, below the 1,000 recommended for stable support estimates (Keating, 2026). Well-supported clades are unlikely to change, but intermediate values such as the 0.58 linking group 3 to *Citricoccus* could shift, so 1,000 replicates on Blue Pebble would be preferable.
 - Group 3 is only resolved to family level (Micrococcaceae), because its sister relationship with *Citricoccus zhacaiensis* is weakly supported (0.58). Its long branch also suggests its closest relatives may be missing from the reference set, so denser taxon sampling within the Micrococcaceae would be needed.
 - Only two empirical substitution models (WAG and LG) were compared, and neither allowed substitution rates to differ between sites. In real proteins some sites evolve much faster than others, so this simplification could distort branch lengths and, in some cases, the topology.
@@ -250,6 +251,8 @@ The tree is based on a single locus (*rpoB*), so it represents the gene tree rat
 
 
 # References
+
+Kadariya, J., Smith, T.C. and Thapaliya, D. (2014) 'Staphylococcus aureus and staphylococcal food-borne disease: an ongoing challenge in public health', BioMed Research International, 2014, p. 827965. doi:10.1155/2014/827965.
 
 Keating, J.N. (2026) *Exploring Sequence Evolution and Phylogenetic Trees in R* [practical worksheet]. Introduction to Bioinformatics, University of Bristol.
 
