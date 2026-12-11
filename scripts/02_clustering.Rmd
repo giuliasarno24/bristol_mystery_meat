@@ -161,7 +161,6 @@ pcoa1
 ```
 
 ```{r pcoa-outlet-3-4}
-#Supplementary figure: axes 3 and 4 to check for structure not visible on the first 2 axes
 pcoa2 <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Outlet)) +
   geom_point(size = 3, alpha = 0.9) +
   labs(
@@ -273,7 +272,7 @@ The 95% ellipses were added with `stat_ellipse()` from ggplot2 (Wickham, 2016), 
 
 ```{r pcoa-group-3-4-coloured-by-group}
 #Supplementary figure: axes 3 and 4 coloured by inferred sequence group.
-ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Clusters)) +
+s1 <- ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Clusters)) +
   geom_point(size = 3, alpha = 0.5) +
   stat_ellipse(level = 0.95) + #adapted: 95% ellipse around each group (Wickham, 2016)
   labs(
@@ -283,6 +282,8 @@ ggplot(pcoa_df, aes(x = PCoA3, y = PCoA4, colour = Clusters)) +
     colour = "Group"
   ) +
   theme_classic()
+
+s1
 ```
 
 ```{r silhouette-widths}
@@ -382,6 +383,11 @@ ggsave("../results/figures/fig1b_pcoa_group.png", plot = pcoa_group, width = 7, 
 ggsave("../results/figures/fig2_groups_by_outlet.png", plot = outlet_bar, width = 8, height = 5, dpi = 300)
 
 #Figure 3 (in 07_tree.Rmd script)
+
+#Supplementary Figure 1 (axes 3 and 4 PCoA plot)
+ggsave("../results/figures/fig2_groups_by_outlet.png", plot = s1, width = 8, height = 5, dpi = 300)
+
+#Supplementary Figure 2 (in 07_tree.Rmd script)
 ```
 
 Figures 1A, 1B and 2 are saved to results/figures directory for use in the report.
