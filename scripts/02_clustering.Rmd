@@ -385,7 +385,7 @@ ggsave("../results/figures/fig2_groups_by_outlet.png", plot = outlet_bar, width 
 #Figure 3 (in 07_tree.Rmd script)
 
 #Supplementary Figure 1 (axes 3 and 4 PCoA plot)
-ggsave("../results/figures/fig2_groups_by_outlet.png", plot = s1, width = 8, height = 5, dpi = 300)
+ggsave("../results/figures/figS1_pcoa_axes_3_4.png", plot = s1, width = 8, height = 5, dpi = 300)
 
 #Supplementary Figure 2 (in 07_tree.Rmd script)
 ```

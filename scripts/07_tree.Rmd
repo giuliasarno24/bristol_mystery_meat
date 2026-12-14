@@ -154,7 +154,7 @@ obj <- cophylo(t1, t2)
 
 #adapted: save Supplementary Figure S1 for the report
 #cannot be saved as object. Base R plot (R Core Team, 2025).
-png("../results/figures/figS1_nj_vs_ml.png", width = 2400, height = 1800, res = 300)
+png("../results/figures/figS2_nj_vs_ml.png", width = 2400, height = 1800, res = 300)
 plot(obj, link.type = "curved", link.lwd = 3, link.lty = "solid",
      link.col = make.transparent("blue", 0.25), fsize = 0.6, use.edge.lengths = F)
 dev.off()
