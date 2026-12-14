@@ -362,5 +362,28 @@ Schliep, K.P. (2011) 'phangorn: phylogenetic analysis in R', *Bioinformatics*, 2
 
 Whelan, S. and Goldman, N. (2001) 'A general empirical model of protein evolution derived from multiple protein families using a maximum-likelihood approach', *Molecular Biology and Evolution*, 18(5), pp. 691–699. https://doi.org/10.1093/oxfordjournals.molbev.a003851.
 
+## ChatGPT (free version) prompts used
+
+ChatGPT (OpenAI) was used as a learning resource to better understand best practices for documenting and organising reproducible bioinformatics workflows (All within University of Bristol's Category 3 AI use limitations).
+
+1. Imagine you are a master's student doing bioinformatics, could you please give me a template for what an adequate README.md document should look like for a genomics pipeline. Use the internet and include where you got this information from.
+2. Imagine you are a master's student doing bioinformatics, could you please give me a template for what an adequate R markdown document should look like for a genomics pipeline, including where analysis should be positioned and what important things I should include in the comments. Use the internet and include where you got this information from.
+3. What is an exhaustive list of everything I should include in comments / descriptions in order to make this analysis fully reproducible?
+4. How should I document manual steps in a computational workflow, eg. selecting reference sequences or downloading data from online databases, so that these decisions are documented and reproducible?
+5. Imagine you are a master's student doing bioinformatics, how would you organise your GitHub repository so that someone else could easily understand and reproduce the analysis? What folders and files should I include, and why?
+6. What is the best way to document the software versions, R packages and Python libraries used in a bioinformatics pipeline? How much detail should I include to make sure someone else could run the same analysis on their computer?
+7. Imagine you are reviewing a bioinformatics pipeline written by a master's student. What information would you expect to find in the README and code comments to understand why certain methods and parameters were chosen?
+8. How detailed should my comments be in R Markdown? I want someone who has not seen my analysis before to understand what each section is doing and why, without having unnecessary comments explaining obvious lines of code.
+9. What is the best way to document the input files and any changes made to them during a computational analysis? For example, if files have been renamed, combined or reformatted, how should I explain this so that the original data can still be traced?
+10. How should I explain the reasoning behind choosing particular analysis parameters in my code comments? Should I include why I chose certain values, or is it enough to explain what the parameters do?
+11. If someone wanted to reproduce my entire bioinformatics analysis from the beginning, what instructions would they need? Could you provide a checklist of what should be included in the README, using published guidance on reproducible computational research?
+12. What is the best way to document where the figures and output files come from in an R Markdown analysis? How can I make it clear which parts of the code produce each result?
+13. How can I make sure my computational pipeline is reproducible if someone is using a different operating system or does not have access to the same computing environment?
+14. What are common mistakes master's students make when documenting bioinformatics analyses, particularly in their README files and R Markdown scripts? How can I avoid these without overcomplicating the documentation?
+
+Any repeating questions were asked in an attempt for clarity and to rephrase wording or structure which did not make sense to me the first time.
+
+
+
 
 
